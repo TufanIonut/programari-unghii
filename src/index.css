@@ -2,7 +2,7 @@
    Trei culori, 60-30-10:
    - 60%  alb-ivoriu  #FFF9FB  → fundalul
    - 30%  roz pastel  #FFDCE6  → banda de sus, panouri, zile libere, subsol
-   - 10%  roz intens  #C2255C  → doar ce se apasă, ce e ales și cardul de fidelitate
+   - 10%  roz prăfuit #B0566F  → doar ce se apasă, ce e ales și cardul de fidelitate
    Textul e un aproape-negru cald; nu e culoare de temă.
    --pink-dark și --accent-dark sunt doar pentru hover.
    Titluri: Cormorant Garamond. Restul: DM Sans.
@@ -10,10 +10,10 @@
 :root {
   --bg: #fff9fb;
   --pink: #ffdce6;
-  --accent: #c2255c;
+  --accent: #b0566f;
 
   --pink-dark: #ffc8d7;
-  --accent-dark: #a01a49;
+  --accent-dark: #8f4259;
   --ink: #2b1a20;
   --muted: #6b545c;
   --faint: #bba9b0;

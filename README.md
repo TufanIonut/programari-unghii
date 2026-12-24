@@ -11,7 +11,7 @@ programările mele și panoul proprietarei (program de lucru, zile libere, progr
 
 ## Tehnologii
 
-React 19 + TypeScript + Vite, React Router. Paleta: fundal `#FFF9FB`, roz `#FFDCE6`, accent `#C2255C` (60-30-10). Fonturi: Cormorant Garamond și DM Sans.
+React 19 + TypeScript + Vite, React Router. Paleta: fundal `#FFF9FB`, roz `#FFDCE6`, accent `#B0566F` (60-30-10). Fonturi: Cormorant Garamond și DM Sans.
 
 ## Rulare
 
