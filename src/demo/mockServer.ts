@@ -631,6 +631,13 @@ export async function demoFetch(input: RequestInfo | URL, init: RequestInit = {}
       return json(200, { user: publicUser(u), profile: db.profiles[u.id] ?? null, estimate: workFor(db, u.id) })
     }
 
+    if (method === 'GET' && path === '/api/admin/appointments/days') {
+      const counts: Record<string, number> = {}
+      for (const a of db.appointments)
+        if (a.status === 'booked' && a.date >= q.get('from')! && a.date <= q.get('to')!) counts[a.date] = (counts[a.date] ?? 0) + 1
+      return json(200, Object.entries(counts).map(([date, count]) => ({ date, count })))
+    }
+
     const booking = path.match(/^\/api\/admin\/appointments\/([^/]+)(\/availability)?$/)
     if (booking) {
       const a = db.appointments.find((x) => x.id === booking[1] && x.status === 'booked')

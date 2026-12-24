@@ -78,6 +78,8 @@ export const schedulingApi = {
   applyStandard: (from: string, to: string) =>
     api<{ daysFilled: number }>('/api/admin/slots/apply-standard', { method: 'POST', body: { from, to } }),
   dayAppointments: (date: string) => api<AdminAppointment[]>(`/api/admin/appointments?date=${date}`),
+  bookedDays: (from: string, to: string) =>
+    api<{ date: string; count: number }[]>(`/api/admin/appointments/days?from=${from}&to=${to}`),
   moveOptions: (id: string, from: string, to: string) =>
     api<Availability>(`/api/admin/appointments/${id}/availability?from=${from}&to=${to}`),
   move: (id: string, date: string, time: string) =>

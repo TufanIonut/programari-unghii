@@ -7,6 +7,8 @@ export interface DayInfo {
   variant: DayVariant
   /** text mic sub număr, ex. „3 ore libere” (ascuns pe telefon) */
   hint?: string
+  /** câte buline sub număr (programările zilei, în admin) */
+  marks?: number
   disabled?: boolean
 }
 
@@ -24,7 +26,7 @@ interface CalendarProps {
   legend?: ReactNode
 }
 
-const Chevron = ({ d }: { d: string }) => (
+export const Chevron = ({ d }: { d: string }) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d={d} />
   </svg>
@@ -76,10 +78,17 @@ export function Calendar({
               className={classes}
               disabled={info.disabled}
               aria-pressed={isSelected}
-              aria-label={`${formatLong(iso)}${info.hint ? ` — ${info.hint}` : ''}`}
+              aria-label={`${formatLong(iso)}${info.hint ? ` — ${info.hint}` : ''}${info.marks ? `, programări: ${info.marks}` : ''}`}
               onClick={() => onSelect(iso)}
             >
               <span className="calendar-day-number">{parseISO(iso).day}</span>
+              {!!info.marks && (
+                <span className="day-marks">
+                  {Array.from({ length: Math.min(info.marks, 5) }, (_, k) => (
+                    <i key={k} />
+                  ))}
+                </span>
+              )}
               {info.hint && <span className="calendar-day-hint">{info.hint}</span>}
             </button>
           )

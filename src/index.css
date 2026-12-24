@@ -313,7 +313,7 @@ main { --top: clamp(28px, 4vw, 44px); flex: 1; padding-block: var(--top) clamp(5
 
 @media (max-width: 560px) {
   .calendar-grid { gap: 4px; }
-  .calendar-day { min-height: 46px; padding: 0; align-items: center; justify-content: center; }
+  .calendar-day { min-height: 46px; padding: 0; align-items: center; justify-content: center; gap: 4px; }
   .calendar-weekday { padding-left: 0; text-align: center; }
   .calendar-day-hint { display: none; }
 }
@@ -391,8 +391,6 @@ main { --top: clamp(28px, 4vw, 44px); flex: 1; padding-block: var(--top) clamp(5
 .notice { display: block; margin: 6px 0 0; font-size: 0.92rem; font-weight: 600; }
 p.notice { margin: 0 0 14px; }
 .appointment-item.is-cancelled :is(strong, .muted) { text-decoration: line-through; }
-.appointment-actions { display: flex; gap: 6px; margin-top: 12px; }
-.panel .appointment-item { border-color: var(--pink-dark); }
 
 /* ---------- Ferestre ---------- */
 .dialog { width: min(440px, 100% - 32px); max-width: none; max-height: calc(100dvh - 32px); padding: 0; border: 0; border-radius: var(--r-lg); background: var(--bg); color: var(--ink); }
@@ -417,23 +415,66 @@ p.notice { margin: 0 0 14px; }
 .tabs a[aria-current] { color: var(--ink); font-weight: 600; border-color: var(--accent); }
 .tabs a:focus-visible { outline-offset: -2px; }
 
-.month-tools { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; margin-top: 24px; }
 
 .panel-subtitle { display: block; font-size: 0.95rem; font-weight: 600; margin: 24px 0 10px; }
 
-.window-list { list-style: none; padding: 0; margin: 0 0 14px; display: grid; gap: 6px; }
-.window-chip { display: flex; align-items: center; justify-content: space-between; height: 46px; padding: 0 2px 0 14px; border-radius: var(--r); background: var(--bg); font-weight: 600; font-variant-numeric: tabular-nums; }
-.window-chip button { width: 42px; height: 42px; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
-.window-chip button:hover { color: var(--danger); }
 
-.window-add { display: grid; gap: 10px; }
+/* calendarul e în stânga, ziua în dreapta; pe telefon ziua vine imediat după calendar */
+.schedule-layout { grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: auto 1fr; }
+.day-panel { grid-column: 2; grid-row: 1 / 3; }
+.month-tools { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; }
+
+.day-marks { display: inline-flex; gap: 3px; }
+.day-marks i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.calendar-day.is-selected .day-marks i { background: #fff; }
+.calendar-day.is-past .day-marks i { background: var(--faint); }
+
+.day-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.day-head h2 { font-size: 1.75rem; margin-bottom: 4px; }
+.day-head p { margin: 0; }
+.day-nav { display: flex; margin: -8px -10px 0 0; }
+.day-nav .calendar-nav:hover { background: var(--pink-dark); }
+
+.agenda { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.agenda-item { border-radius: var(--r); background: var(--bg); }
+.agenda-toggle { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 0; border-radius: var(--r); background: none; color: var(--ink); font-size: 1rem; text-align: left; cursor: pointer; }
+.agenda-toggle strong, .agenda-toggle small { display: block; }
+.agenda-toggle strong { font-weight: 600; }
+.agenda-toggle small { font-size: 0.88rem; color: var(--muted); }
+.agenda-time { font-variant-numeric: tabular-nums; }
+.agenda-toggle svg { color: var(--muted); transition: transform var(--t); }
+.agenda-toggle[aria-expanded='true'] svg { transform: rotate(180deg); }
+.agenda-details { padding: 0 14px 14px; }
+.agenda-details .client-card { margin-top: 0; }
+.agenda-details .btn-secondary { background: var(--pink); }
+.agenda-free { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; padding: 7px 14px; font-size: 0.92rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.appointment-actions { display: flex; gap: 6px; margin-top: 14px; }
+.appointment-actions .btn { flex: 1; }
+
+.day-hours { margin-top: 26px; }
+.day-hours h3 { margin-bottom: 8px; }
+.day-hours > p { margin: 0; }
+.hours-list { list-style: none; padding: 0; margin: 0; }
+.hours-list li { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-variant-numeric: tabular-nums; }
+.hours-list button { width: 44px; height: 44px; margin-right: -14px; border: 0; background: none; color: var(--ink); cursor: pointer; }
+.hours-list button:hover { color: var(--danger); }
+.day-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+
+@media (max-width: 900px) {
+  .schedule-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .day-panel { grid-column: auto; grid-row: auto; }
+}
+@media (max-width: 480px) {
+  .day-head h2 { font-size: 1.45rem; }
+  .day-head { gap: 4px; }
+}
+
+.window-add { display: grid; gap: 10px; margin-top: 10px; }
 .window-presets { display: flex; flex-wrap: wrap; gap: 6px; }
 .window-custom { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
 .window-custom input { padding: 0 10px; }
 .window-custom .btn { grid-column: 1 / -1; }
 
-.day-off-box { margin-top: 28px; }
-.day-off-box .field-error { margin-bottom: 12px; }
 
 .settings-form { max-width: 640px; }
 .settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 24px; }
