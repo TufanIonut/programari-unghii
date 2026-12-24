@@ -42,7 +42,8 @@ export function Admin() {
 
   return (
     <section>
-      <h1>Administrare</h1>
+      <header className="page-intro has-tabs">
+        <h1>Administrare</h1>
       <nav className="tabs" aria-label="Secțiuni">
         {TABS.map((t) => (
           <Link key={t.id} to={`#${t.id}`} aria-current={t.id === tab ? 'page' : undefined}>
@@ -50,6 +51,7 @@ export function Admin() {
           </Link>
         ))}
       </nav>
+      </header>
 
       {tab === 'program' && <ScheduleCalendar />}
       {tab === 'fidelitate' && <LoyaltyAdmin />}
