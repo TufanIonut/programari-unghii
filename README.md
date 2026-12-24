@@ -11,7 +11,7 @@ programările mele și panoul proprietarei (program de lucru, zile libere, progr
 
 ## Tehnologii
 
-React 19 + TypeScript + Vite, React Router. Tema: alb, text `#1B1519`, accent cireașă `#B5133F`, font Figtree.
+React 19 + TypeScript + Vite, React Router. Paleta: alb perlat `#FFF9FB`, prună `#2D1B3D`, roz `#E8BBD0`, auriu `#F0D15B`, turcoaz `#2BB5B0`. Fonturi: Cormorant Garamond și DM Sans.
 
 ## Rulare
 
