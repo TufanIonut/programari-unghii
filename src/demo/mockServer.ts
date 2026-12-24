@@ -24,6 +24,8 @@ interface StoredAppointment {
   serviceName?: string
   price?: number
   details?: string
+  cancelledBySalon?: boolean
+  movedFrom?: { date: string; start: string }
 }
 
 interface DemoDb {
@@ -298,6 +300,18 @@ function dayAvailability(db: DemoDb, date: string, duration = db.settings.defaul
   return availabilityForDay(date, db.settings, windowsFor(db, date), busyFor(db, date), isOff, duration, new Date())
 }
 
+/**
+ * Zilele în care proprietara poate muta o programare: se ține cont de lungimea ei și se ignoră locul pe care
+ * îl ocupă acum. Regula „cu minim X ore înainte” e doar pentru cliente, nu și pentru proprietară.
+ */
+function moveAvailability(db: DemoDb, a: StoredAppointment, date: string) {
+  const others: DemoDb = { ...db, appointments: db.appointments.filter((x) => x.id !== a.id), settings: { ...db.settings, minNoticeHours: 0 } }
+  const day = dayAvailability(others, date, toMin(a.end) - toMin(a.start))
+  if (date !== a.date || day.status !== 'available') return day
+  const slots = day.slots.filter((t) => t !== a.start)
+  return { ...day, slots, status: slots.length ? day.status : ('full' as const) }
+}
+
 // ---------------------------------------------------------------- rute
 
 export async function demoFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
@@ -433,7 +447,7 @@ export async function demoFetch(input: RequestInfo | URL, init: RequestInit = {}
     if (method === 'GET' && path === '/api/appointments/mine') {
       const today = todayISO()
       const mine = db.appointments
-        .filter((a) => a.clientId === user.id && a.status === 'booked' && a.date >= today)
+        .filter((a) => a.clientId === user.id && (a.status === 'booked' || a.cancelledBySalon) && a.date >= today)
         .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))
       return json(200, mine.map(toDto))
     }
@@ -592,6 +606,41 @@ export async function demoFetch(input: RequestInfo | URL, init: RequestInit = {}
       return json(200, { user: publicUser(u), profile: db.profiles[u.id] ?? null, estimate: workFor(db, u.id) })
     }
 
+    const booking = path.match(/^\/api\/admin\/appointments\/([^/]+)(\/availability)?$/)
+    if (booking) {
+      const a = db.appointments.find((x) => x.id === booking[1] && x.status === 'booked')
+      if (!a) return problem(404, 'Programarea nu mai există.')
+      if (a.date < todayISO()) return problem(409, 'Programarea a trecut deja.')
+
+      if (method === 'GET' && booking[2]) {
+        const days = []
+        for (let d = q.get('from')!; d <= q.get('to')!; d = addDaysISO(d, 1)) days.push(moveAvailability(db, a, d))
+        return json(200, { durationMinutes: toMin(a.end) - toMin(a.start), days })
+      }
+
+      if (method === 'PUT') {
+        const { date, time } = body as { date: string; time: string }
+        if (!moveAvailability(db, a, date).slots.includes(time)) return problem(409, 'Ora aleasă nu mai e liberă. Alege alta.')
+        const original = a.movedFrom ?? { date: a.date, start: a.start }
+        const end = toMin(time) + toMin(a.end) - toMin(a.start)
+        a.date = date
+        a.start = time
+        a.end = toHHMM(end)
+        a.blockedUntil = toHHMM(end + db.settings.breakMinutes)
+        // mutată înapoi la ora inițială → clienta nu mai are ce afla
+        a.movedFrom = original.date === date && original.start === time ? undefined : original
+        save(db)
+        return json(204)
+      }
+
+      if (method === 'DELETE') {
+        a.status = 'cancelled'
+        a.cancelledBySalon = true
+        save(db)
+        return json(204)
+      }
+    }
+
     if (method === 'GET' && path === '/api/admin/appointments') {
       const date = q.get('date')!
       const list: AdminAppointment[] = db.appointments
@@ -613,7 +662,7 @@ export async function demoFetch(input: RequestInfo | URL, init: RequestInit = {}
 }
 
 function toDto(a: StoredAppointment): Appointment {
-  return { id: a.id, date: a.date, start: a.start, end: a.end, status: a.status, serviceName: a.serviceName, price: a.price }
+  return { id: a.id, date: a.date, start: a.start, end: a.end, status: a.status, serviceName: a.serviceName, price: a.price, movedFrom: a.movedFrom }
 }
 
 /** Șterge datele demo de pe dispozitiv (buton în bannerul demo). */

@@ -21,6 +21,8 @@ export interface Appointment {
   status: 'booked' | 'cancelled'
   serviceName?: string | null
   price?: number | null
+  /** mutată de salon: când era înainte */
+  movedFrom?: { date: string; start: string } | null
 }
 
 export interface AdminAppointment {
@@ -76,4 +78,9 @@ export const schedulingApi = {
   applyStandard: (from: string, to: string) =>
     api<{ daysFilled: number }>('/api/admin/slots/apply-standard', { method: 'POST', body: { from, to } }),
   dayAppointments: (date: string) => api<AdminAppointment[]>(`/api/admin/appointments?date=${date}`),
+  moveOptions: (id: string, from: string, to: string) =>
+    api<Availability>(`/api/admin/appointments/${id}/availability?from=${from}&to=${to}`),
+  move: (id: string, date: string, time: string) =>
+    api<void>(`/api/admin/appointments/${id}`, { method: 'PUT', body: { date, time } }),
+  cancelForClient: (id: string) => api<void>(`/api/admin/appointments/${id}`, { method: 'DELETE' }),
 }

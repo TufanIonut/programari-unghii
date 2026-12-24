@@ -3,6 +3,7 @@ import { IS_DEMO } from '../api/client'
 import { useState } from 'react'
 import { useAuth } from '../auth/context'
 import { SEASON_LABEL, loadSeasonChoice, resolveSeason, saveSeasonChoice, seasonOf, type SeasonChoice } from '../lib/seasons'
+import { ConfirmDialog } from './Dialog'
 import { SeasonalBackdrop } from './SeasonalBackdrop'
 
 export const SALON_NAME = 'Studio Unghii'
@@ -26,8 +27,8 @@ export function Layout() {
 
   const navClass = ({ isActive }: { isActive: boolean }) => `btn btn-ghost${isActive ? ' active' : ''}`
 
+  const [confirmReset, setConfirmReset] = useState(false)
   const resetDemo = async () => {
-    if (!window.confirm('Ștergi datele demo de pe acest dispozitiv și o iei de la capăt?')) return
     const { resetDemo } = await import('../demo/mockServer')
     resetDemo()
     window.location.reload()
@@ -39,10 +40,15 @@ export function Layout() {
       {IS_DEMO && (
         <div className="demo-banner" role="note">
           <span>Versiune demo: datele rămân doar pe acest dispozitiv.</span>
-          <button type="button" onClick={resetDemo}>
+          <button type="button" onClick={() => setConfirmReset(true)}>
             Resetează
           </button>
         </div>
+      )}
+      {confirmReset && (
+        <ConfirmDialog title="O iei de la capăt?" confirmLabel="Șterge datele" onConfirm={resetDemo} onClose={() => setConfirmReset(false)}>
+          <p>Se șterg contul, fișa și programările demo de pe acest dispozitiv.</p>
+        </ConfirmDialog>
       )}
       <header className="header">
         <div className="container header-inner">

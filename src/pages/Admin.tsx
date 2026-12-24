@@ -10,7 +10,9 @@ import {
 } from '../api/scheduling'
 import { profileApi, type AdminClient, type Pricing } from '../api/profile'
 import { Calendar, LegendItem, type DayInfo } from '../components/Calendar'
+import { ConfirmDialog } from '../components/Dialog'
 import { LoyaltyAdmin } from '../components/LoyaltyAdmin'
+import { MoveAppointment } from '../components/MoveAppointment'
 import { CUTICLES, GROWTH, LENGTH, MATERIAL, NAIL_BED, labelOf } from '../lib/profileOptions'
 import { MONTHS, WEEKDAYS_LONG, WEEKDAYS_SHORT, addMonths, formatDuration, formatLong, monthRange, parseISO, todayISO } from '../lib/dates'
 
@@ -44,13 +46,13 @@ export function Admin() {
     <section>
       <header className="page-intro has-tabs">
         <h1>Administrare</h1>
-      <nav className="tabs" aria-label="Secțiuni">
-        {TABS.map((t) => (
-          <Link key={t.id} to={`#${t.id}`} aria-current={t.id === tab ? 'page' : undefined}>
-            {t.label}
-          </Link>
-        ))}
-      </nav>
+        <nav className="tabs" aria-label="Secțiuni">
+          {TABS.map((t) => (
+            <Link key={t.id} to={`#${t.id}`} aria-current={t.id === tab ? 'page' : undefined}>
+              {t.label}
+            </Link>
+          ))}
+        </nav>
       </header>
 
       {tab === 'program' && <ScheduleCalendar />}
@@ -82,6 +84,8 @@ function ScheduleCalendar() {
   const [newStart, setNewStart] = useState('08:00')
   const [newEnd, setNewEnd] = useState('16:00')
   const [openClient, setOpenClient] = useState<string | null>(null)
+  const [dialog, setDialog] = useState<{ kind: 'move' | 'cancel'; appointment: AdminAppointment } | null>(null)
+  const [dayMessage, setDayMessage] = useState<string | null>(null)
 
   const loadMonth = useCallback(async (year: number, month: number) => {
     const { from, to } = monthRange(year, month)
@@ -119,6 +123,7 @@ function ScheduleCalendar() {
   useEffect(() => {
     loadDay(selected)
     setNote('')
+    setDayMessage(null)
   }, [selected, loadDay])
 
   const getDay = (iso: string): DayInfo => {
@@ -167,6 +172,12 @@ function ScheduleCalendar() {
       () => (isOff ? schedulingApi.removeDayOff(selected) : schedulingApi.setDayOff(selected, note.trim() || undefined)),
       'Nu am putut salva ziua.',
     )
+
+  const afterChange = async (message: string) => {
+    setDialog(null)
+    setDayMessage(message)
+    await Promise.all([loadMonth(view.year, view.month), loadDay(selected)])
+  }
 
   const fillMonth = async () => {
     const { from, to } = monthRange(view.year, view.month)
@@ -278,6 +289,7 @@ function ScheduleCalendar() {
 
           {/* ---- programările zilei ---- */}
           <h3 className="panel-subtitle">Programări</h3>
+          {dayMessage && <p className="notice">{dayMessage}</p>}
           {appointments === null ? (
             <p className="muted">Se încarcă…</p>
           ) : appointments.length === 0 ? (
@@ -305,6 +317,16 @@ function ScheduleCalendar() {
                       </div>
                     )}
                     {openClient === a.id && <ClientCard clientId={a.clientId} email={a.email} details={a.details} />}
+                    {!isPast && (
+                      <div className="appointment-actions">
+                        <button type="button" className="btn btn-secondary" aria-label={`Mută programarea: ${a.clientName}, ${a.start}`} onClick={() => setDialog({ kind: 'move', appointment: a })}>
+                          Mută
+                        </button>
+                        <button type="button" className="btn btn-ghost" aria-label={`Anulează programarea: ${a.clientName}, ${a.start}`} onClick={() => setDialog({ kind: 'cancel', appointment: a })}>
+                          Anulează
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </li>
               ))}
@@ -323,7 +345,7 @@ function ScheduleCalendar() {
               {!isOff && appointments && appointments.length > 0 && (
                 <p className="field-error">
                   Ai {appointments.length === 1 ? 'o programare' : `${appointments.length} programări`} în ziua asta.
-                  Ele rămân valabile — anunță clientele dacă nu lucrezi.
+                  Ele rămân valabile. Mută-le sau anulează-le dacă nu lucrezi.
                 </p>
               )}
               <button type="button" className="btn btn-secondary btn-block" onClick={toggleDayOff} disabled={saving}>
@@ -333,6 +355,32 @@ function ScheduleCalendar() {
           )}
         </aside>
       </div>
+
+      {dialog?.kind === 'move' && (
+        <MoveAppointment
+          appointment={dialog.appointment}
+          date={selected}
+          onClose={() => setDialog(null)}
+          onMoved={(date, time) => afterChange(`${dialog.appointment.clientName}: mutată ${formatLong(date)}, ora ${time}.`)}
+        />
+      )}
+      {dialog?.kind === 'cancel' && (
+        <ConfirmDialog
+          title="Anulezi programarea?"
+          confirmLabel="Anulează programarea"
+          cancelLabel="Păstrează"
+          onClose={() => setDialog(null)}
+          onConfirm={async () => {
+            await schedulingApi.cancelForClient(dialog.appointment.id)
+            await afterChange(`${dialog.appointment.clientName}, ora ${dialog.appointment.start}: anulată.`)
+          }}
+        >
+          <p>
+            {dialog.appointment.clientName}, {formatLong(selected)}, {dialog.appointment.start} – {dialog.appointment.end}. Ora se
+            eliberează, iar clienta vede anularea în contul ei.
+          </p>
+        </ConfirmDialog>
+      )}
     </>
   )
 }

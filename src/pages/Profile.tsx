@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ApiError } from '../api/client'
 import { loyaltyApi, type LoyaltyCard as Card } from '../api/loyalty'
 import { profileApi, type ProfileResponse } from '../api/profile'
 import { schedulingApi, type Appointment } from '../api/scheduling'
 import { useAuth } from '../auth/context'
+import { ConfirmDialog } from '../components/Dialog'
 import { LoyaltyCard } from '../components/LoyaltyCard'
 import { formatDuration, formatLong } from '../lib/dates'
 import { LENGTH, MATERIAL, labelOf } from '../lib/profileOptions'
@@ -13,7 +13,7 @@ export function Profile() {
   const { user } = useAuth()
   const [appointments, setAppointments] = useState<Appointment[] | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [cancelling, setCancelling] = useState<string | null>(null)
+  const [cancelling, setCancelling] = useState<Appointment | null>(null)
   const [fisa, setFisa] = useState<ProfileResponse | null | undefined>(undefined)
   const [card, setCard] = useState<Card | null>(null)
 
@@ -35,20 +35,6 @@ export function Profile() {
   useEffect(() => {
     if (card && window.location.hash === '#card') document.getElementById('card')?.scrollIntoView({ behavior: 'smooth' })
   }, [card])
-
-  const cancel = async (a: Appointment) => {
-    if (!window.confirm(`Anulezi programarea din ${formatLong(a.date)}, ora ${a.start}?`)) return
-    setCancelling(a.id)
-    setError(null)
-    try {
-      await schedulingApi.cancel(a.id)
-      load()
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Nu am putut anula programarea.')
-    } finally {
-      setCancelling(null)
-    }
-  }
 
   if (!user) return null
 
@@ -72,7 +58,7 @@ export function Profile() {
           ) : (
             <ul className="appointment-list">
               {appointments.map((a) => (
-                <li key={a.id} className="appointment-item">
+                <li key={a.id} className={`appointment-item${a.status === 'cancelled' ? ' is-cancelled' : ''}`}>
                   <div>
                     <strong>{formatLong(a.date)}</strong>
                     <span className="muted">
@@ -84,16 +70,21 @@ export function Profile() {
                         {a.price != null && ` · ${a.price} lei`}
                       </span>
                     )}
+                    {a.status === 'cancelled' ? (
+                      <span className="notice">Anulată de salon</span>
+                    ) : (
+                      a.movedFrom && (
+                        <span className="notice">
+                          Mutată de salon. Era {formatLong(a.movedFrom.date)}, ora {a.movedFrom.start}.
+                        </span>
+                      )
+                    )}
                   </div>
-                  <button
-                    type="button"
-                    className="btn btn-ghost"
-                    onClick={() => cancel(a)}
-                    disabled={cancelling === a.id}
-                    aria-busy={cancelling === a.id}
-                  >
-                    Anulează
-                  </button>
+                  {a.status === 'booked' && (
+                    <button type="button" className="btn btn-ghost" onClick={() => setCancelling(a)}>
+                      Anulează
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -145,6 +136,20 @@ export function Profile() {
           </h2>
           <LoyaltyCard card={card} />
         </>
+      )}
+
+      {cancelling && (
+        <ConfirmDialog
+          title="Anulezi programarea?"
+          confirmLabel="Anulează programarea"
+          cancelLabel="Păstrează"
+          onClose={() => setCancelling(null)}
+          onConfirm={() => schedulingApi.cancel(cancelling.id).then(load)}
+        >
+          <p>
+            {formatLong(cancelling.date)}, ora {cancelling.start}. Locul se eliberează pentru altă clientă.
+          </p>
+        </ConfirmDialog>
       )}
     </section>
   )

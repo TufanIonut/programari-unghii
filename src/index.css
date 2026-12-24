@@ -387,6 +387,28 @@ main { --top: clamp(28px, 4vw, 44px); flex: 1; padding-block: var(--top) clamp(5
 .client-card dt { color: var(--muted); }
 .client-card dd { margin: 0; overflow-wrap: anywhere; }
 
+.notice { display: block; margin: 6px 0 0; font-size: 0.92rem; font-weight: 600; }
+p.notice { margin: 0 0 14px; }
+.appointment-item.is-cancelled :is(strong, .muted) { text-decoration: line-through; }
+.appointment-actions { display: flex; gap: 6px; margin-top: 12px; }
+.panel .appointment-item { border-color: var(--pink-dark); }
+
+/* ---------- Ferestre ---------- */
+.dialog { width: min(440px, 100% - 32px); max-width: none; max-height: calc(100dvh - 32px); padding: 0; border: 0; border-radius: var(--r-lg); background: var(--bg); color: var(--ink); }
+.dialog.is-wide { width: min(520px, 100% - 24px); }
+.dialog::backdrop { background: rgb(43 26 32 / 0.45); }
+.dialog-body { padding: clamp(20px, 4vw, 28px); }
+.dialog-body > h2 { font-size: 1.75rem; }
+.dialog-text::first-letter { text-transform: uppercase; }
+.dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.dialog .calendar-title { font-size: 1.4rem; }
+.dialog .calendar-day { min-height: 44px; padding: 0; align-items: center; justify-content: center; }
+.dialog .calendar-weekday { padding-left: 0; text-align: center; }
+.dialog .slot { background: var(--pink); }
+.dialog .slot:hover { background: var(--pink-dark); }
+.dialog .slot.is-selected { background: var(--accent); }
+@media (max-width: 480px) { .dialog-actions .btn { flex: 1 1 auto; } }
+
 /* ---------- Administrare ---------- */
 .tabs { display: flex; gap: 28px; overflow-x: auto; scrollbar-width: none; }
 .tabs a { flex: none; padding: 10px 0 12px; color: var(--muted); font-weight: 500; text-decoration: none; border-bottom: 3px solid transparent; }
