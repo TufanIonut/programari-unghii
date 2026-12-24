@@ -53,10 +53,11 @@ export function Profile() {
   if (!user) return null
 
   return (
-    <section>
-      <span className="eyebrow">Contul meu</span>
-      <h1>Bună, {user.firstName}!</h1>
-      <p className="muted">{user.email}</p>
+    <section className="narrow-page">
+      <header className="page-intro">
+        <h1>Bună, {user.firstName}</h1>
+        <p>{user.email}</p>
+      </header>
 
       {user.role === 'client' && (
         <>
@@ -104,7 +105,7 @@ export function Profile() {
         <>
           <h2 className="section-title">Fișa mea</h2>
           {fisa ? (
-            <div className="card fisa-summary">
+            <div className="fisa-summary">
               <div className="estimate-totals">
                 <div>
                   <strong>{formatDuration(fisa.estimate.minutes)}</strong>
@@ -127,7 +128,7 @@ export function Profile() {
               </Link>
             </div>
           ) : (
-            <div className="card fisa-summary">
+            <div className="fisa-summary">
               <p>Încă nu ai completat fișa. Din ea aflăm cât durează lucrarea ta, ca să-ți arătăm orele potrivite.</p>
               <Link to="/fisa" className="btn btn-primary">
                 Completează fișa

@@ -39,7 +39,7 @@ export function LoyaltyAdmin() {
 
   return (
     <div className="loyalty-admin">
-      <div className="card loyalty-scan">
+      <div>
         <p className="muted">
           Scanează codul QR din contul clientei. Fiecare scanare bifează o vizită (cel mult una pe zi). Când se umple cardul,
           îți spunem ce recompensă primește clienta azi.
@@ -91,7 +91,7 @@ export function LoyaltyAdmin() {
 
         {result && (
           <div className={`scan-result${result.completedNow ? ' is-complete' : ''}`} role="status">
-            <span className="tile-label">{result.clientName}</span>
+            <span>{result.clientName}</span>
             {result.completedNow ? (
               <>
                 <strong className="scan-big">Card complet!</strong>
@@ -164,14 +164,14 @@ function LoyaltySettingsForm() {
   }
 
   return (
-    <form className="card" onSubmit={submit} noValidate>
-      <span className="tile-label">Regulile cardului</span>
+    <form onSubmit={submit} noValidate>
+      <h2>Regulile cardului</h2>
       {error && (
         <div className="alert" role="alert">
           {error}
         </div>
       )}
-      <div className="field" style={{ marginTop: 14 }}>
+      <div className="field">
         <label htmlFor="stamps-required">Câte vizite are un card</label>
         <input
           id="stamps-required"

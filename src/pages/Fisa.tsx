@@ -124,13 +124,14 @@ export function Fisa() {
 
   return (
     <section className="fisa">
-      <span className="eyebrow">Fișa de cunoaștere</span>
-      <h1>{isNew ? 'Hai să ne cunoaștem unghiile' : 'Fișa ta'}</h1>
-      <p className="muted lead">
+      <header className="page-intro">
+        <h1>Fișa ta</h1>
+        <p>
         {isNew
-          ? 'Durează un minut. Din răspunsuri aflăm cât durează lucrarea ta și îți arătăm doar orele potrivite.'
-          : 'Actualizează ce s-a schimbat — prețul și durata se recalculează pe loc.'}
+          ? 'Durează un minut. Afli prețul și vezi doar orele potrivite pentru lucrarea ta.'
+          : 'Prețul și durata se recalculează pe loc.'}
       </p>
+      </header>
 
       <ol className="steps" aria-label="Pași">
         {STEPS.map((s, i) => (
@@ -144,7 +145,7 @@ export function Fisa() {
       </ol>
 
       <div className="fisa-layout">
-        <div className="card fisa-card">
+        <div>
           {step === 0 && (
             <>
               <Choice legend="Cum îți cresc unghiile?" options={GROWTH} value={profile.growth} onChange={(v) => set('growth', v)} />
@@ -311,8 +312,8 @@ export function Fisa() {
         </div>
 
         {/* estimarea live: durată și preț */}
-        <aside className="card estimate-card" aria-live="polite">
-          <span className="panel-subtitle">Lucrarea ta</span>
+        <aside className="panel estimate-card" aria-live="polite">
+          <h2>Lucrarea ta</h2>
           {estimate ? (
             <>
               <div className="estimate-totals">

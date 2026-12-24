@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { loyaltyApi, type LoyaltyCard } from '../api/loyalty'
@@ -8,36 +8,14 @@ import { useAuth } from '../auth/context'
 import { Calendar, LegendItem, type DayInfo } from '../components/Calendar'
 import { StampDots } from '../components/LoyaltyCard'
 import { visitsLeftText } from '../lib/loyalty'
-import { MONTHS, addDaysISO, addMonths, formatDuration, formatLong, formatShort, monthRange, parseISO, todayISO } from '../lib/dates'
+import { addDaysISO, addMonths, formatDuration, formatLong, formatShort, monthRange, parseISO, todayISO } from '../lib/dates'
 
 const MAX_MONTHS_AHEAD = 3
-/** Titlul: cuvintele între _ sunt cursive. */
-const HEADLINE = 'Unghii _care_ vorbesc.'
 
 const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 
 function slotsHint(n: number) {
   return n === 1 ? '1 loc liber' : `${n} locuri libere`
-}
-
-/** Titlul apare cuvânt cu cuvânt (animație doar CSS). */
-function RevealTitle({ text }: { text: string }) {
-  const plain = text.replaceAll('_', '')
-  return (
-    <h1 aria-label={plain}>
-      {text.split(' ').map((word, i) => {
-        const italic = word.startsWith('_')
-        const clean = word.replaceAll('_', '')
-        return (
-          <span key={i} aria-hidden="true">
-            <span className="reveal-word" style={{ '--i': i } as CSSProperties}>
-              {italic ? <em>{clean}</em> : clean}
-            </span>{' '}
-          </span>
-        )
-      })}
-    </h1>
-  )
 }
 
 export function Home() {
@@ -98,7 +76,7 @@ export function Home() {
     }
   }, [])
 
-  /** Primul loc liber din următoarele ~6 săptămâni — pentru chip-ul din hero și bara de jos. */
+  /** Primul loc liber din următoarele ~6 săptămâni — pentru panoul gol și butonul de pe telefon. */
   const loadNextSlot = useCallback(async () => {
     try {
       const start = todayISO()
@@ -204,149 +182,21 @@ export function Home() {
   const sheetOpen = selectedDay !== null || booked !== null
 
   return (
-    <div className="has-sticky-cta">
-      <div className="masthead">
-        <span>Programări online</span>
-        <span>
-          {MONTHS[today.month]} {today.year}
-        </span>
-      </div>
-
-      <section className="ed-hero">
-        <RevealTitle text={HEADLINE} />
+    <>
+      <section className="home-intro">
         <div>
-          <p className="lead">
-            Alegi ziua, iar noi îți arătăm doar orele la care lucrarea ta încape în program
-            {duration ? ` (cam ${formatDuration(duration)})` : ''}. Plătești la salon, în ziua programării.
-          </p>
-          <div className="ed-hero-actions">
-            <a href="#calendar" className="btn btn-primary">
-              Vezi zilele libere
-            </a>
-            {!user && (
-              <Link to="/inregistrare" className="btn btn-secondary">
-                Cont nou
-              </Link>
-            )}
-          </div>
+          <h1>Alege ziua, noi îți păstrăm locul</h1>
+          <p>Vezi doar orele în care încape lucrarea ta. Plătești la salon.</p>
         </div>
-      </section>
-
-      <section className="bento" aria-label="Pe scurt">
-        <button
-          type="button"
-          className="tile tile-plum tile-wide"
-          style={{ '--i': 0 } as CSSProperties}
-          onClick={nextSlot ? openNextSlot : () => document.getElementById('calendar')?.scrollIntoView({ behavior: 'smooth' })}
-        >
-          <span className="tile-label">Următorul loc liber</span>
-          <span className="tile-big">
-            {nextSlot === undefined ? '…' : nextSlot ? `${capitalize(formatShort(nextSlot.date))} · ${nextSlot.time}` : 'Vezi calendarul'}
-          </span>
-          <span className="tile-foot">
-            <span>{nextSlot ? 'Apasă și te programezi' : 'Locurile noi apar în calendar'}</span>
-            <span className="tile-arrow" aria-hidden="true">
-              →
-            </span>
-          </span>
-        </button>
-
-        {user?.role === 'admin' ? (
-          <Link to="/admin" className="tile tile-pink" style={{ '--i': 1 } as CSSProperties}>
-            <span className="tile-label">Administrare</span>
-            <span className="tile-big">Ziua de azi</span>
-            <span className="tile-foot">
-              <span>Programări, intervale, prețuri</span>
-              <span className="tile-arrow" aria-hidden="true">→</span>
-            </span>
-          </Link>
-        ) : work ? (
-          <Link to="/fisa" className="tile tile-pink" style={{ '--i': 1 } as CSSProperties}>
-            <span className="tile-label">Lucrarea ta</span>
-            <span className="tile-big">{work.price} lei</span>
-            <span className="tile-foot">
-              <span>
-                {work.serviceName} · {formatDuration(work.minutes)}
-              </span>
-              <span className="tile-arrow" aria-hidden="true">→</span>
-            </span>
-          </Link>
-        ) : (
-          <Link to={user ? '/fisa' : '/inregistrare'} className="tile tile-pink" style={{ '--i': 1 } as CSSProperties}>
-            <span className="tile-label">Fișa de cunoaștere</span>
-            <span className="tile-big">3 pași</span>
-            <span className="tile-foot">
-              <span>Din ea aflăm durata și prețul</span>
-              <span className="tile-arrow" aria-hidden="true">→</span>
-            </span>
-          </Link>
-        )}
-
-        {card ? (
-          <Link to="/profil#card" className="tile" style={{ '--i': 2 } as CSSProperties}>
-            <span className="tile-label">Cardul tău</span>
-            <StampDots stamps={card.stamps} required={card.required} />
-            <span className="tile-foot">
-              <span>{visitsLeftText(card)}</span>
-            </span>
-          </Link>
-        ) : (
-          <Link
-            to={user?.role === 'admin' ? '/admin#fidelitate' : user ? '/profil#card' : '/inregistrare'}
-            className="tile"
-            style={{ '--i': 2 } as CSSProperties}
-          >
-            <span className="tile-label">Card de fidelitate</span>
-            <StampDots stamps={0} required={5} />
-            <span className="tile-foot">
-              <span>{user?.role === 'admin' ? 'Scanează cardul clientei' : 'Fiecare vizită se bifează cu un cod QR.'}</span>
-            </span>
-          </Link>
-        )}
-
-        {pricing && (
-          <div className="tile tile-full" style={{ '--i': 3 } as CSSProperties}>
-            <div className="tile-head">
-              <span className="tile-label">Prețuri</span>
-              <span className="tile-big">
-                de la <em>{Math.min(...pricing.services.map((x) => x.price))} lei</em>
-              </span>
-            </div>
-            <ul className="price-list">
-              {pricing.services.map((x) => (
-                <li key={x.code}>
-                  <span>
-                    {x.name} <small>· {formatDuration(x.minutes)}</small>
-                  </span>
-                  <span className="dots" aria-hidden="true" />
-                  <strong>{x.price} lei</strong>
-                </li>
-              ))}
-            </ul>
-          </div>
+        {nextSlot && (
+          <button type="button" className="btn btn-primary next-slot-mobile" onClick={openNextSlot}>
+            Primul loc: {formatShort(nextSlot.date)}, {nextSlot.time}
+          </button>
         )}
       </section>
 
-      {pricing && (
-        <div className="ticker" aria-hidden="true">
-          <div className="ticker-track">
-            {[0, 1].flatMap((k) =>
-              [...pricing.services.map((x) => x.name), 'Nail art', 'Pauză de 10 minute între cliente'].map((t) => (
-                <span key={`${k}-${t}`}>{t}</span>
-              )),
-            )}
-          </div>
-        </div>
-      )}
-
-      <header className="section-head">
-        <span>01</span>
-        <h2>
-          Alege <em>ziua</em>
-        </h2>
-      </header>
       <section id="calendar" className="booking-layout">
-        <div className="card calendar-card">
+        <div>
           {loadError && <div className="alert">{loadError}</div>}
           <Calendar
             year={view.year}
@@ -371,7 +221,7 @@ export function Home() {
 
         <div className={`sheet-backdrop${sheetOpen ? ' is-open' : ''}`} onClick={closeSheet} aria-hidden="true" />
 
-        <aside className={`card slot-panel as-sheet${sheetOpen ? ' is-open' : ''}`} aria-live="polite">
+        <aside className={`panel slot-panel as-sheet${sheetOpen ? ' is-open' : ''}`} aria-live="polite">
           {sheetOpen && (
             <button type="button" className="sheet-close" onClick={closeSheet} aria-label="Închide">
               ✕
@@ -380,15 +230,9 @@ export function Home() {
 
           {booked ? (
             <div className="booking-success">
-              <span className="success-mark" aria-hidden="true">
-                ✓
-                {[0, 60, 120, 180, 240, 300].map((a) => (
-                  <i key={a} style={{ '--a': `${a}deg` } as CSSProperties} />
-                ))}
-              </span>
-              <h2>Te-am programat!</h2>
+              <h2>Te-am programat</h2>
               <p>
-                <strong>{formatLong(booked.date)}</strong>, de la <strong>{booked.start}</strong> la {booked.end}.
+                <strong>{capitalize(formatLong(booked.date))}</strong>, de la <strong>{booked.start}</strong> la {booked.end}.
               </p>
               {booked.serviceName && (
                 <p className="work-tag">
@@ -404,7 +248,18 @@ export function Home() {
           ) : !selectedDay ? (
             <div className="slot-empty">
               <h2>Alege o zi</h2>
-              <p className="muted">Apasă pe o zi în roz din calendar ca să vezi orele la care te poți programa.</p>
+              <p className="muted">Zilele colorate au ore libere.</p>
+              {nextSlot && (
+                <>
+                  <h3 className="panel-subtitle">Primul loc liber</h3>
+                  <p>
+                    {capitalize(formatLong(nextSlot.date))}, ora {nextSlot.time}
+                  </p>
+                  <button type="button" className="btn btn-primary btn-block" onClick={openNextSlot}>
+                    Alege ora asta
+                  </button>
+                </>
+              )}
             </div>
           ) : (
             <>
@@ -472,23 +327,48 @@ export function Home() {
         </aside>
       </section>
 
-      {/* pe telefon: buton fix jos, la îndemâna degetului mare */}
-      {!sheetOpen && (
-        <div className="sticky-cta">
-          {nextSlot ? (
-            <button type="button" className="btn btn-primary" onClick={openNextSlot}>
-              <span>Programează-te</span>
-              <small>
-                primul loc: {formatShort(nextSlot.date)}, {nextSlot.time}
-              </small>
-            </button>
-          ) : (
-            <a href="#calendar" className="btn btn-primary">
-              Programează-te
-            </a>
-          )}
-        </div>
+      {pricing && (
+        <section className="home-section">
+          <div>
+            <h2>Servicii și prețuri</h2>
+            <p>Prețul final depinde de lungime și de modele.</p>
+          </div>
+          <ul className="price-list">
+            {pricing.services.map((x) => (
+              <li key={x.code}>
+                <span>{x.name}</span>
+                <strong>{x.price} lei</strong>
+                <small>{formatDuration(x.minutes)}</small>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
-    </div>
+
+      {user?.role !== 'admin' && (
+        <section className="home-section">
+          <div>
+            <h2>Contul tău</h2>
+          </div>
+          <div className="home-notes">
+            <div>
+              <h3>{work ? work.serviceName : 'Fișa ta'}</h3>
+              <p>
+                {work
+                  ? `${formatDuration(work.minutes)}, ${work.price} lei`
+                  : 'Răspunzi la câteva întrebări și afli cât durează și cât costă lucrarea ta.'}
+              </p>
+              <Link to={user ? '/fisa' : '/inregistrare'}>{work ? 'Modifică fișa' : 'Completează fișa'}</Link>
+            </div>
+            <div>
+              <h3>Card de fidelitate</h3>
+              {card && <StampDots stamps={card.stamps} required={card.required} />}
+              <p>{card ? visitsLeftText(card) : 'Fiecare vizită se bifează cu un cod QR. La cardul plin primești o recompensă.'}</p>
+              <Link to={user ? '/profil#card' : '/inregistrare'}>{card ? 'Vezi cardul' : 'Fă-ți cont'}</Link>
+            </div>
+          </div>
+        </section>
+      )}
+    </>
   )
 }

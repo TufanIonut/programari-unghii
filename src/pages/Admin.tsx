@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import {
   schedulingApi,
@@ -27,37 +28,40 @@ const PRESETS = [
   { start: '14:00', end: '20:00' },
 ]
 
+const TABS = [
+  { id: 'program', label: 'Calendar' },
+  { id: 'fidelitate', label: 'Card de fidelitate' },
+  { id: 'reguli', label: 'Program standard' },
+  { id: 'preturi', label: 'Prețuri și durate' },
+]
+
 export function Admin() {
-  // crește la fiecare salvare a programului standard, ca să se reîncarce calendarul
-  const [version, setVersion] = useState(0)
+  // secțiunea stă în adresă (#preturi), ca linkurile și butonul „înapoi” să meargă
+  const { hash } = useLocation()
+  const tab = TABS.find((t) => `#${t.id}` === hash)?.id ?? 'program'
 
   return (
     <section>
-      <span className="eyebrow">Administrare</span>
-      <h1>Panoul salonului</h1>
-      <p className="muted">
-        Alege o zi și deschide intervalele în care primești cliente. Clientele văd doar orele din aceste intervale.
-      </p>
+      <h1>Administrare</h1>
+      <nav className="tabs" aria-label="Secțiuni">
+        {TABS.map((t) => (
+          <Link key={t.id} to={`#${t.id}`} aria-current={t.id === tab ? 'page' : undefined}>
+            {t.label}
+          </Link>
+        ))}
+      </nav>
 
-      <ScheduleCalendar version={version} />
-
-      <h2 className="section-title" id="fidelitate">
-        Card de fidelitate
-      </h2>
-      <LoyaltyAdmin />
-
-      <h2 className="section-title">Program standard și reguli</h2>
-      <SettingsForm onSaved={() => setVersion((v) => v + 1)} />
-
-      <h2 className="section-title">Prețuri și durate</h2>
-      <PricingForm />
+      {tab === 'program' && <ScheduleCalendar />}
+      {tab === 'fidelitate' && <LoyaltyAdmin />}
+      {tab === 'reguli' && <SettingsForm />}
+      {tab === 'preturi' && <PricingForm />}
     </section>
   )
 }
 
 // ---------------------------------------------------------------- calendar + zi
 
-function ScheduleCalendar({ version }: { version: number }) {
+function ScheduleCalendar() {
   const today = todayISO()
   const t = parseISO(today)
   const [view, setView] = useState({ year: t.year, month: t.month })
@@ -108,7 +112,7 @@ function ScheduleCalendar({ version }: { version: number }) {
 
   useEffect(() => {
     loadMonth(view.year, view.month)
-  }, [view, loadMonth, version])
+  }, [view, loadMonth])
 
   useEffect(() => {
     loadDay(selected)
@@ -183,15 +187,8 @@ function ScheduleCalendar({ version }: { version: number }) {
 
   return (
     <>
-      <div className="month-tools">
-        <button type="button" className="btn btn-secondary" onClick={fillMonth} disabled={filling} aria-busy={filling}>
-          Completează {MONTHS[view.month]} cu programul standard
-        </button>
-        {monthMessage && <span className="muted">{monthMessage}</span>}
-      </div>
-
       <div className="booking-layout">
-        <div className="card calendar-card">
+        <div>
           <Calendar
             year={view.year}
             month={view.month}
@@ -211,9 +208,15 @@ function ScheduleCalendar({ version }: { version: number }) {
               </>
             }
           />
+          <div className="month-tools">
+            <button type="button" className="btn btn-secondary" onClick={fillMonth} disabled={filling} aria-busy={filling}>
+              Completează {MONTHS[view.month]} cu programul standard
+            </button>
+            {monthMessage && <span className="muted">{monthMessage}</span>}
+          </div>
         </div>
 
-        <aside className="card slot-panel" aria-live="polite">
+        <aside className="panel slot-panel" aria-live="polite">
           <h2 className="slot-title">{formatLong(selected)}</h2>
           {dayError && <div className="alert">{dayError}</div>}
 
@@ -322,7 +325,7 @@ function ScheduleCalendar({ version }: { version: number }) {
                 </p>
               )}
               <button type="button" className="btn btn-secondary btn-block" onClick={toggleDayOff} disabled={saving}>
-                {isOff ? 'Lucrez în ziua asta' : 'Marchează zi liberă (X)'}
+                {isOff ? 'Lucrez în ziua asta' : 'Marchează zi liberă'}
               </button>
             </div>
           )}
@@ -494,7 +497,7 @@ function PricingForm() {
   )
 
   return (
-    <form className="card settings-form" onSubmit={submit} noValidate>
+    <form className="settings-form" onSubmit={submit} noValidate>
       {error && (
         <div className="alert" role="alert">
           {error}
@@ -518,7 +521,7 @@ function PricingForm() {
 
 // ---------------------------------------------------------------- setări
 
-function SettingsForm({ onSaved }: { onSaved: () => void }) {
+function SettingsForm() {
   const [settings, setSettings] = useState<SalonSettings | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
@@ -561,7 +564,6 @@ function SettingsForm({ onSaved }: { onSaved: () => void }) {
     try {
       setSettings(await schedulingApi.saveSettings(settings))
       setSaved(true)
-      onSaved()
     } catch (err) {
       setError(errorText(err, 'Nu am putut salva setările.'))
     } finally {
@@ -587,7 +589,7 @@ function SettingsForm({ onSaved }: { onSaved: () => void }) {
   )
 
   return (
-    <form className="card settings-form" onSubmit={submit} noValidate>
+    <form className="settings-form" onSubmit={submit} noValidate>
       {error && (
         <div className="alert" role="alert">
           {error}

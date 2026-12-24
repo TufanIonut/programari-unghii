@@ -45,7 +45,7 @@ export function Login() {
 
   return (
     <div className="auth-page">
-      <div className="card">
+      <div>
         <h1>Bine ai revenit</h1>
         <p className="muted">Intră în cont ca să-ți vezi programările.</p>
 
@@ -86,7 +86,6 @@ export function Login() {
 
         {IS_DEMO && (
           <div className="demo-admin">
-            <p className="muted">Versiune demo: poți vedea și panoul proprietarei.</p>
             <button type="button" className="btn btn-secondary btn-block" onClick={enterAsAdmin} disabled={busy}>
               Intră ca admin (demo)
             </button>

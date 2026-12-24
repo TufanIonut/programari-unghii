@@ -24,6 +24,12 @@ interface CalendarProps {
   legend?: ReactNode
 }
 
+const Chevron = ({ d }: { d: string }) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={d} />
+  </svg>
+)
+
 /** Calendar lunar mare. Nu știe nimic despre API: părintele spune cum arată fiecare zi. */
 export function Calendar({
   year, month, getDay, selected, onSelect, canPrev, canNext, onPrev, onNext, loading, legend,
@@ -33,14 +39,14 @@ export function Calendar({
   return (
     <div className="calendar" aria-busy={loading}>
       <div className="calendar-head">
-        <button type="button" className="calendar-nav" onClick={onPrev} disabled={!canPrev} aria-label="Luna anterioară">
-          ‹
-        </button>
         <h2 className="calendar-title">
           {MONTHS[month]} <span>{year}</span>
         </h2>
+        <button type="button" className="calendar-nav" onClick={onPrev} disabled={!canPrev} aria-label="Luna anterioară">
+          <Chevron d="M15 5l-7 7 7 7" />
+        </button>
         <button type="button" className="calendar-nav" onClick={onNext} disabled={!canNext} aria-label="Luna următoare">
-          ›
+          <Chevron d="M9 5l7 7-7 7" />
         </button>
       </div>
 
@@ -74,7 +80,6 @@ export function Calendar({
               onClick={() => onSelect(iso)}
             >
               <span className="calendar-day-number">{parseISO(iso).day}</span>
-              {info.variant === 'off' && <span className="calendar-day-x" aria-hidden="true">✕</span>}
               {info.hint && <span className="calendar-day-hint">{info.hint}</span>}
             </button>
           )

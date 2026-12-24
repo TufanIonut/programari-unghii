@@ -77,7 +77,7 @@ export function Register() {
 
   return (
     <div className="auth-page">
-      <div className="card">
+      <div>
         <h1>Hai să ne cunoaștem</h1>
         <p className="muted">Îți faci contul o singură dată. Apoi completezi fișa și alegi ziua.</p>
 

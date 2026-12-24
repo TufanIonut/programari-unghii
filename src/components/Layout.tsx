@@ -38,7 +38,7 @@ export function Layout() {
       {season && <SeasonalBackdrop season={season} />}
       {IS_DEMO && (
         <div className="demo-banner" role="note">
-          <span>Versiune demo — datele sunt simulate și rămân doar pe acest dispozitiv.</span>
+          <span>Versiune demo: datele rămân doar pe acest dispozitiv.</span>
           <button type="button" onClick={resetDemo}>
             Resetează
           </button>
@@ -47,8 +47,7 @@ export function Layout() {
       <header className="header">
         <div className="container header-inner">
           <Link to="/" className="brand">
-            <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" />
-            <span>{SALON_NAME}</span>
+            {SALON_NAME}
           </Link>
 
           <nav className="nav" aria-label="Navigare principală">
@@ -62,7 +61,7 @@ export function Layout() {
                 <NavLink to="/profil" className={navClass}>
                   {user.firstName}
                 </NavLink>
-                <button type="button" className="btn btn-secondary" onClick={handleLogout}>
+                <button type="button" className="btn btn-ghost" onClick={handleLogout}>
                   Ieșire
                 </button>
               </>

@@ -11,7 +11,7 @@ programările mele și panoul proprietarei (program de lucru, zile libere, progr
 
 ## Tehnologii
 
-React 19 + TypeScript + Vite, React Router. Paleta: roz pudrat `#E8C4C4`, prună `#6B3F52`, ivoriu `#FBF7F3`.
+React 19 + TypeScript + Vite, React Router. Tema: alb, text `#1B1519`, accent cireașă `#B5133F`, font Figtree.
 
 ## Rulare
 

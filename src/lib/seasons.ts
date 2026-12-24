@@ -24,16 +24,15 @@ const CHOICES: SeasonChoice[] = ['auto', 'winter', 'spring', 'summer', 'autumn',
 export function loadSeasonChoice(): SeasonChoice {
   try {
     const v = localStorage.getItem(KEY) as SeasonChoice | null
-    return v && CHOICES.includes(v) ? v : 'auto'
+    return v && CHOICES.includes(v) ? v : 'off'
   } catch {
-    return 'auto'
+    return 'off'
   }
 }
 
 export function saveSeasonChoice(choice: SeasonChoice) {
   try {
-    if (choice === 'auto') localStorage.removeItem(KEY)
-    else localStorage.setItem(KEY, choice)
+    localStorage.setItem(KEY, choice)
   } catch {
     /* fără stocare (navigare privată): alegerea ține doar până la reîncărcare */
   }

@@ -5,10 +5,10 @@ import { formatShort } from '../lib/dates'
 import { visitsLeftText } from '../lib/loyalty'
 
 /** Bulinele cardului: pline = vizite bifate, ultima = recompensa. */
-export function StampDots({ stamps, required, light = false }: { stamps: number; required: number; light?: boolean }) {
+export function StampDots({ stamps, required }: { stamps: number; required: number }) {
   return (
     <span
-      className={`stamp-dots${light ? ' is-light' : ''}`}
+      className="stamp-dots"
       role="img"
       aria-label={`${stamps} din ${required} vizite bifate`}
     >
@@ -28,7 +28,7 @@ export function LoyaltyCard({ card }: { card: Card }) {
       type: 'svg',
       margin: 1,
       errorCorrectionLevel: 'M',
-      color: { dark: '#4a2b39', light: '#fbf7f3' },
+      color: { dark: '#1b1519', light: '#ffffff' },
     })
       .then(setSvg)
       .catch(() => setSvg(null))
@@ -37,11 +37,10 @@ export function LoyaltyCard({ card }: { card: Card }) {
   return (
     <div className="loyalty-card">
       <div className="loyalty-card-info">
-        <span className="tile-label">Card de fidelitate</span>
         <p className="loyalty-reward">
-          La a {card.required}-a vizită: <em>{card.reward}</em>
+          La a {card.required}-a vizită: {card.reward}
         </p>
-        <StampDots stamps={card.stamps} required={card.required} light />
+        <StampDots stamps={card.stamps} required={card.required} />
         <p className="loyalty-left">{visitsLeftText(card)}</p>
         {card.completed > 0 && (
           <p className="loyalty-meta">
