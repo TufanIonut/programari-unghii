@@ -28,7 +28,7 @@ export function LoyaltyCard({ card }: { card: Card }) {
       type: 'svg',
       margin: 1,
       errorCorrectionLevel: 'M',
-      color: { dark: '#2d1b3d', light: '#ffffff' },
+      color: { dark: '#3a0d28', light: '#ffffff' },
     })
       .then(setSvg)
       .catch(() => setSvg(null))
