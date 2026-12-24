@@ -45,7 +45,6 @@ export interface PriceItem {
 }
 
 export interface Service extends PriceItem {
-  color?: string
   /** unghiile lungi se plătesc în plus */
   byLength?: boolean
   /** îndepărtarea materialului vechi e deja în preț */

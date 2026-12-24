@@ -10,7 +10,7 @@ import { NailSwatch } from '../components/NailSwatch'
 import { StampDots } from '../components/LoyaltyCard'
 import { visitsLeftText } from '../lib/loyalty'
 import { addDaysISO, addMonths, formatDuration, formatLong, formatShort, monthRange, parseISO, todayISO } from '../lib/dates'
-import { DEFAULT_POLISH } from '../lib/polish'
+import { polishFor } from '../lib/polish'
 
 const MAX_MONTHS_AHEAD = 3
 
@@ -336,9 +336,9 @@ export function Home() {
             <p>Prețul final depinde de lungime și de modele.</p>
           </div>
           <ul className="price-list">
-            {pricing.services.map((x) => (
+            {pricing.services.map((x, i) => (
               <li key={x.code}>
-                <NailSwatch color={x.color ?? DEFAULT_POLISH} />
+                <NailSwatch color={polishFor(i)} />
                 <span>{x.name}</span>
                 <strong>{x.price} lei</strong>
                 <small>{formatDuration(x.minutes)}</small>

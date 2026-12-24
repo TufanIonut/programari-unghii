@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { ApiError } from '../api/client'
 import { profileApi, type PriceItem, type Pricing, type Service } from '../api/profile'
 import { formatDuration } from '../lib/dates'
-import { DEFAULT_POLISH, POLISH } from '../lib/polish'
+import { polishFor } from '../lib/polish'
 import { Dialog } from './Dialog'
 import { NailSwatch } from './NailSwatch'
 
@@ -42,10 +42,10 @@ export function ServicesAdmin() {
       </div>
 
       <ul className="service-grid">
-        {pricing.services.map((s) => (
+        {pricing.services.map((s, i) => (
           <li key={s.code}>
             <button type="button" className="service-tile" onClick={() => setEditing(s)} aria-label={`Modifică: ${s.name}, ${s.price} lei, ${formatDuration(s.minutes)}`}>
-              <NailSwatch color={s.color ?? DEFAULT_POLISH} />
+              <NailSwatch color={polishFor(i)} />
               <span className="service-name">{s.name}</span>
               <span className="service-price">{s.price} lei</span>
               <span className="service-meta">
@@ -88,7 +88,6 @@ function ServiceDialog({ service, isLast, onClose, onSave, onDelete }: ServiceDi
   // text, nu număr, ca să se poată goli câmpul cât scrii
   const [price, setPrice] = useState(service ? String(service.price) : '')
   const [minutes, setMinutes] = useState(service ? String(service.minutes) : '')
-  const [color, setColor] = useState(service?.color ?? DEFAULT_POLISH)
   const [byLength, setByLength] = useState(service?.byLength ?? false)
   const [includesRemoval, setIncludesRemoval] = useState(service?.includesRemoval ?? false)
   const [deleting, setDeleting] = useState(false)
@@ -112,7 +111,7 @@ function ServiceDialog({ service, isLast, onClose, onSave, onDelete }: ServiceDi
     if (price === '') return setError('Scrie prețul.')
     if (minutes === '') return setError('Scrie durata în minute.')
     run(() =>
-      onSave({ code: service?.code ?? '', name: name.trim(), price: Number(price), minutes: Number(minutes), color, byLength, includesRemoval }),
+      onSave({ code: service?.code ?? '', name: name.trim(), price: Number(price), minutes: Number(minutes), byLength, includesRemoval }),
     )
   }
 
@@ -142,24 +141,10 @@ function ServiceDialog({ service, isLast, onClose, onSave, onDelete }: ServiceDi
   return (
     <Dialog key="edit" title={service ? 'Modifică serviciul' : 'Serviciu nou'} onClose={close} wide>
       <form onSubmit={submit} onChange={() => setError(null)} noValidate>
-        <div className="service-form-top">
-          <NailSwatch color={color} />
-          <div className="field">
-            <label htmlFor="service-name">Nume</label>
-            <input id="service-name" maxLength={60} placeholder="ex. Ojă semipermanentă" value={name} onChange={(e) => setName(e.target.value)} />
-          </div>
+        <div className="field">
+          <label htmlFor="service-name">Nume</label>
+          <input id="service-name" maxLength={60} placeholder="ex. Ojă semipermanentă" value={name} onChange={(e) => setName(e.target.value)} />
         </div>
-
-        <fieldset className="polish-picker">
-          <legend>Culoare</legend>
-          {POLISH.map((p) => (
-            <label key={p.color} title={p.name}>
-              <input type="radio" name="polish" checked={color === p.color} onChange={() => setColor(p.color)} />
-              <span style={{ background: p.color }} />
-              <span className="sr-only">{p.name}</span>
-            </label>
-          ))}
-        </fieldset>
 
         <div className="form-row">
           <div className="field">

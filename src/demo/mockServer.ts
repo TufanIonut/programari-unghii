@@ -53,10 +53,10 @@ const VERSION = 3 // crește la schimbări de structură → datele demo vechi s
 export const DEMO_ADMIN_EMAIL = 'admin@demo.ro'
 
 const INITIAL_SERVICES: Service[] = [
-  { code: 'semipermanent', name: 'Ojă semipermanentă', minutes: 90, price: 120, color: '#c43a48' },
-  { code: 'gel', name: 'Construcție gel', minutes: 150, price: 180, color: '#d98a9f', byLength: true },
-  { code: 'intretinere', name: 'Întreținere gel', minutes: 120, price: 150, color: '#7a2540', byLength: true, includesRemoval: true },
-  { code: 'manichiura', name: 'Manichiură clasică', minutes: 45, price: 60, color: '#dfb09c' },
+  { code: 'semipermanent', name: 'Ojă semipermanentă', minutes: 90, price: 120 },
+  { code: 'gel', name: 'Construcție gel', minutes: 150, price: 180, byLength: true },
+  { code: 'intretinere', name: 'Întreținere gel', minutes: 120, price: 150, byLength: true, includesRemoval: true },
+  { code: 'manichiura', name: 'Manichiură clasică', minutes: 45, price: 60 },
 ]
 
 // ---------------------------------------------------------------- stocare
@@ -77,11 +77,11 @@ function load(): DemoDb {
   return (memoryDb = withLoyalty(seed()))
 }
 
-/** Datele salvate înainte ca serviciile să aibă culoare și reguli proprii: le completăm, fără să ștergem nimic. */
+/** Datele salvate înainte ca serviciile să aibă reguli proprii: le completăm, fără să ștergem nimic. */
 function withServiceRules(db: DemoDb): DemoDb {
   for (const s of db.pricing.services) {
     const initial = INITIAL_SERVICES.find((x) => x.code === s.code)
-    if (initial && s.color === undefined) Object.assign(s, { color: initial.color, byLength: initial.byLength, includesRemoval: initial.includesRemoval })
+    if (initial && s.byLength === undefined) Object.assign(s, { byLength: initial.byLength, includesRemoval: initial.includesRemoval })
   }
   return db
 }
@@ -606,7 +606,7 @@ export async function demoFetch(input: RequestInfo | URL, init: RequestInit = {}
       const between = (n: number, min: number, max: number) => Number.isInteger(n) && n >= min && n <= max
       const services = p.services.map((s): Service => ({
         code: s.code || uid(), name: s.name.trim().slice(0, 60), minutes: s.minutes, price: s.price,
-        color: s.color, byLength: Boolean(s.byLength), includesRemoval: Boolean(s.includesRemoval),
+        byLength: Boolean(s.byLength), includesRemoval: Boolean(s.includesRemoval),
       }))
       if (!services.length) return problem(400, 'Trebuie să rămână cel puțin un serviciu.')
       if (services.some((s) => !s.name)) return problem(400, 'Scrie numele serviciului.')
