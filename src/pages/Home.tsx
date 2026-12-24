@@ -6,9 +6,11 @@ import { profileApi, type Pricing, type WorkEstimate } from '../api/profile'
 import { schedulingApi, type Appointment, type DayAvailability } from '../api/scheduling'
 import { useAuth } from '../auth/context'
 import { Calendar, LegendItem, type DayInfo } from '../components/Calendar'
+import { NailSwatch } from '../components/NailSwatch'
 import { StampDots } from '../components/LoyaltyCard'
 import { visitsLeftText } from '../lib/loyalty'
 import { addDaysISO, addMonths, formatDuration, formatLong, formatShort, monthRange, parseISO, todayISO } from '../lib/dates'
+import { DEFAULT_POLISH } from '../lib/polish'
 
 const MAX_MONTHS_AHEAD = 3
 
@@ -336,6 +338,7 @@ export function Home() {
           <ul className="price-list">
             {pricing.services.map((x) => (
               <li key={x.code}>
+                <NailSwatch color={x.color ?? DEFAULT_POLISH} />
                 <span>{x.name}</span>
                 <strong>{x.price} lei</strong>
                 <small>{formatDuration(x.minutes)}</small>

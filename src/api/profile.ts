@@ -33,7 +33,8 @@ export interface WorkEstimate {
 
 export interface ProfileResponse {
   profile: ClientProfile & { updatedAt: string }
-  estimate: WorkEstimate
+  /** null dacă serviciul ales a fost șters între timp */
+  estimate: WorkEstimate | null
 }
 
 export interface PriceItem {
@@ -43,8 +44,16 @@ export interface PriceItem {
   price: number
 }
 
+export interface Service extends PriceItem {
+  color?: string
+  /** unghiile lungi se plătesc în plus */
+  byLength?: boolean
+  /** îndepărtarea materialului vechi e deja în preț */
+  includesRemoval?: boolean
+}
+
 export interface Pricing {
-  services: PriceItem[]
+  services: Service[]
   extras: PriceItem[]
 }
 

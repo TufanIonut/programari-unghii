@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import {
@@ -8,11 +8,12 @@ import {
   type OpenSlot,
   type SalonSettings,
 } from '../api/scheduling'
-import { profileApi, type AdminClient, type Pricing } from '../api/profile'
+import { profileApi, type AdminClient } from '../api/profile'
 import { Calendar, LegendItem, type DayInfo } from '../components/Calendar'
 import { ConfirmDialog } from '../components/Dialog'
 import { LoyaltyAdmin } from '../components/LoyaltyAdmin'
 import { MoveAppointment } from '../components/MoveAppointment'
+import { ServicesAdmin } from '../components/ServicesAdmin'
 import { CUTICLES, GROWTH, LENGTH, MATERIAL, NAIL_BED, labelOf } from '../lib/profileOptions'
 import { MONTHS, WEEKDAYS_LONG, WEEKDAYS_SHORT, addMonths, formatDuration, formatLong, monthRange, parseISO, todayISO } from '../lib/dates'
 
@@ -34,7 +35,7 @@ const TABS = [
   { id: 'program', label: 'Calendar' },
   { id: 'fidelitate', label: 'Card de fidelitate' },
   { id: 'reguli', label: 'Program standard' },
-  { id: 'preturi', label: 'Prețuri și durate' },
+  { id: 'preturi', label: 'Servicii și prețuri' },
 ]
 
 export function Admin() {
@@ -42,11 +43,19 @@ export function Admin() {
   const { hash } = useLocation()
   const tab = TABS.find((t) => `#${t.id}` === hash)?.id ?? 'program'
 
+  // pe telefon meniul se derulează: aducem secțiunea curentă în vedere
+  const tabsRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const nav = tabsRef.current
+    const current = nav?.querySelector<HTMLElement>('[aria-current]')
+    if (nav && current) nav.scrollLeft = current.offsetLeft - nav.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2
+  }, [tab])
+
   return (
     <section>
       <header className="page-intro has-tabs">
         <h1>Administrare</h1>
-        <nav className="tabs" aria-label="Secțiuni">
+        <nav ref={tabsRef} className="tabs" aria-label="Secțiuni">
           {TABS.map((t) => (
             <Link key={t.id} to={`#${t.id}`} aria-current={t.id === tab ? 'page' : undefined}>
               {t.label}
@@ -58,7 +67,7 @@ export function Admin() {
       {tab === 'program' && <ScheduleCalendar />}
       {tab === 'fidelitate' && <LoyaltyAdmin />}
       {tab === 'reguli' && <SettingsForm />}
-      {tab === 'preturi' && <PricingForm />}
+      {tab === 'preturi' && <ServicesAdmin />}
     </section>
   )
 }
@@ -465,107 +474,6 @@ function ClientCard({ clientId, email, details }: { clientId: string; email: str
         </dl>
       )}
     </div>
-  )
-}
-
-// ---------------------------------------------------------------- prețuri și durate
-
-function PricingForm() {
-  const [pricing, setPricing] = useState<Pricing | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [saved, setSaved] = useState(false)
-  const [saving, setSaving] = useState(false)
-
-  useEffect(() => {
-    profileApi
-      .pricing()
-      .then(setPricing)
-      .catch((err) => setError(errorText(err, 'Nu am putut încărca prețurile.')))
-  }, [])
-
-  if (!pricing) return error ? <div className="alert">{error}</div> : <p className="muted">Se încarcă…</p>
-
-  const update = (group: keyof Pricing, code: string, field: 'minutes' | 'price', value: number) => {
-    setPricing({ ...pricing, [group]: pricing[group].map((i) => (i.code === code ? { ...i, [field]: value } : i)) })
-    setSaved(false)
-  }
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
-    setSaving(true)
-    setError(null)
-    try {
-      setPricing(await profileApi.savePricing(pricing))
-      setSaved(true)
-    } catch (err) {
-      setError(errorText(err, 'Nu am putut salva prețurile.'))
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  const table = (group: keyof Pricing, title: string) => (
-    <>
-      <h3 className="pricing-group">{title}</h3>
-      <table className="pricing-table">
-        <thead>
-          <tr>
-            <th>Ce</th>
-            <th>Minute</th>
-            <th>Lei</th>
-          </tr>
-        </thead>
-        <tbody>
-          {pricing[group].map((i) => (
-            <tr key={i.code}>
-              <td>{i.name}</td>
-              <td>
-                <input
-                  type="number"
-                  min={0}
-                  max={480}
-                  aria-label={`Minute — ${i.name}`}
-                  value={i.minutes}
-                  onChange={(e) => update(group, i.code, 'minutes', Number(e.target.value))}
-                />
-              </td>
-              <td>
-                <input
-                  type="number"
-                  min={0}
-                  max={10000}
-                  aria-label={`Preț — ${i.name}`}
-                  value={i.price}
-                  onChange={(e) => update(group, i.code, 'price', Number(e.target.value))}
-                />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </>
-  )
-
-  return (
-    <form className="settings-form" onSubmit={submit} noValidate>
-      {error && (
-        <div className="alert" role="alert">
-          {error}
-        </div>
-      )}
-      <p className="muted">
-        Din aceste valori și din fișa fiecărei cliente se calculează durata și prețul lucrării. Programările deja făcute
-        își păstrează prețul de atunci.
-      </p>
-      {table('services', 'Lucrări')}
-      {table('extras', 'Adaosuri')}
-      <div className="settings-actions" style={{ marginTop: 18 }}>
-        <button type="submit" className="btn btn-primary" disabled={saving} aria-busy={saving}>
-          {saving ? 'Se salvează…' : 'Salvează prețurile'}
-        </button>
-        {saved && <span className="muted">Salvat.</span>}
-      </div>
-    </form>
   )
 }
 

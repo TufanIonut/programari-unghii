@@ -95,7 +95,7 @@ export function Profile() {
       {user.role === 'client' && fisa !== undefined && (
         <>
           <h2 className="section-title">Fișa mea</h2>
-          {fisa ? (
+          {fisa?.estimate ? (
             <div className="fisa-summary">
               <div className="estimate-totals">
                 <div>
@@ -120,9 +120,13 @@ export function Profile() {
             </div>
           ) : (
             <div className="fisa-summary">
-              <p>Încă nu ai completat fișa. Din ea aflăm cât durează lucrarea ta, ca să-ți arătăm orele potrivite.</p>
+              <p>
+                {fisa
+                  ? 'Serviciul din fișa ta nu mai e în ofertă. Alege altul, ca să te poți programa.'
+                  : 'Încă nu ai completat fișa. Din ea aflăm cât durează lucrarea ta, ca să-ți arătăm orele potrivite.'}
+              </p>
               <Link to="/fisa" className="btn btn-primary">
-                Completează fișa
+                {fisa ? 'Alege alt serviciu' : 'Completează fișa'}
               </Link>
             </div>
           )}

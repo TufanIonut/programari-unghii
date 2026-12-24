@@ -4,7 +4,7 @@
 
 import type { AuthResponse, User } from '../api/client'
 import type { AdminAppointment, Appointment, DayOff, OpenSlot, SalonSettings } from '../api/scheduling'
-import type { ClientProfile, Pricing, WorkEstimate } from '../api/profile'
+import type { ClientProfile, Pricing, Service, WorkEstimate } from '../api/profile'
 import { estimateWork } from '../lib/profileOptions'
 import { DEMO_LOYALTY_CODES } from './loyaltyCodes'
 import { addDaysISO, availabilityForDay, type Busy, type Window } from './availability'
@@ -52,6 +52,13 @@ const KEY = 'programari-demo-db'
 const VERSION = 3 // crește la schimbări de structură → datele demo vechi se regenerează
 export const DEMO_ADMIN_EMAIL = 'admin@demo.ro'
 
+const INITIAL_SERVICES: Service[] = [
+  { code: 'semipermanent', name: 'Ojă semipermanentă', minutes: 90, price: 120, color: '#c43a48' },
+  { code: 'gel', name: 'Construcție gel', minutes: 150, price: 180, color: '#d98a9f', byLength: true },
+  { code: 'intretinere', name: 'Întreținere gel', minutes: 120, price: 150, color: '#7a2540', byLength: true, includesRemoval: true },
+  { code: 'manichiura', name: 'Manichiură clasică', minutes: 45, price: 60, color: '#dfb09c' },
+]
+
 // ---------------------------------------------------------------- stocare
 
 let memoryDb: DemoDb | null = null
@@ -62,12 +69,21 @@ function load(): DemoDb {
     const raw = localStorage.getItem(KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as DemoDb
-      if (parsed.version === VERSION) return (memoryDb = withLoyalty(parsed))
+      if (parsed.version === VERSION) return (memoryDb = withLoyalty(withServiceRules(parsed)))
     }
   } catch {
     /* stocare indisponibilă (mod privat) → lucrăm doar în memorie */
   }
   return (memoryDb = withLoyalty(seed()))
+}
+
+/** Datele salvate înainte ca serviciile să aibă culoare și reguli proprii: le completăm, fără să ștergem nimic. */
+function withServiceRules(db: DemoDb): DemoDb {
+  for (const s of db.pricing.services) {
+    const initial = INITIAL_SERVICES.find((x) => x.code === s.code)
+    if (initial && s.color === undefined) Object.assign(s, { color: initial.color, byLength: initial.byLength, includesRemoval: initial.includesRemoval })
+  }
+  return db
 }
 
 function withLoyalty(db: DemoDb): DemoDb {
@@ -175,12 +191,7 @@ function seed(): DemoDb {
   }
 
   const pricing: Pricing = {
-    services: [
-      { code: 'semipermanent', name: 'Ojă semipermanentă', minutes: 90, price: 120 },
-      { code: 'gel', name: 'Construcție gel', minutes: 150, price: 180 },
-      { code: 'intretinere', name: 'Întreținere gel', minutes: 120, price: 150 },
-      { code: 'manichiura', name: 'Manichiură clasică', minutes: 45, price: 60 },
-    ],
+    services: INITIAL_SERVICES.map((s) => ({ ...s })),
     extras: [
       { code: 'indepartare', name: 'Îndepărtare material vechi', minutes: 20, price: 30 },
       { code: 'lungime_lunga', name: 'Lungime lungă', minutes: 15, price: 20 },
@@ -392,7 +403,10 @@ export async function demoFetch(input: RequestInfo | URL, init: RequestInit = {}
 
     if (method === 'GET') {
       const profile = db.profiles[user.id]
-      return profile ? json(200, { profile, estimate: workFor(db, user.id) }) : problem(404, 'Nu ai încă fișă.')
+      if (!profile) return problem(404, 'Nu ai încă fișă.')
+      // serviciul ales a fost șters → clienta alege altul
+      const estimate = workFor(db, user.id)
+      return json(200, { profile: estimate ? profile : { ...profile, service: '' }, estimate })
     }
 
     if (method === 'PUT') {
@@ -589,12 +603,23 @@ export async function demoFetch(input: RequestInfo | URL, init: RequestInit = {}
 
     if (method === 'PUT' && path === '/api/admin/pricing') {
       const p = body as Pricing
-      const merge = (list: Pricing['services'], updates: Pricing['services']) =>
-        list.map((i) => {
-          const u = updates.find((x) => x.code === i.code)
-          return u ? { ...i, minutes: u.minutes, price: u.price } : i
-        })
-      db.pricing = { services: merge(db.pricing.services, p.services), extras: merge(db.pricing.extras, p.extras) }
+      const between = (n: number, min: number, max: number) => Number.isInteger(n) && n >= min && n <= max
+      const services = p.services.map((s): Service => ({
+        code: s.code || uid(), name: s.name.trim().slice(0, 60), minutes: s.minutes, price: s.price,
+        color: s.color, byLength: Boolean(s.byLength), includesRemoval: Boolean(s.includesRemoval),
+      }))
+      if (!services.length) return problem(400, 'Trebuie să rămână cel puțin un serviciu.')
+      if (services.some((s) => !s.name)) return problem(400, 'Scrie numele serviciului.')
+      if (new Set(services.map((s) => s.name.toLocaleLowerCase('ro'))).size < services.length)
+        return problem(409, 'Ai deja un serviciu cu acest nume.')
+      if (services.some((s) => !between(s.minutes, 5, 480))) return problem(400, 'Durata trebuie să fie între 5 și 480 de minute.')
+      if ([...services, ...p.extras].some((s) => !between(s.price, 0, 10000))) return problem(400, 'Prețul trebuie să fie un număr întreg, între 0 și 10000 de lei.')
+      if (p.extras.some((s) => !between(s.minutes, 0, 480))) return problem(400, 'Minutele în plus trebuie să fie între 0 și 480.')
+      const extras = db.pricing.extras.map((i) => {
+        const u = p.extras.find((x) => x.code === i.code)
+        return u ? { ...i, minutes: u.minutes, price: u.price } : i
+      })
+      db.pricing = { services, extras }
       save(db)
       return json(200, db.pricing)
     }

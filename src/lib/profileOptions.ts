@@ -58,9 +58,9 @@ export function estimateWork(p: ClientProfile, pricing: Pricing): WorkEstimate |
     lines.push({ name: label ?? e.name, minutes: e.minutes * count, price: e.price * count })
   }
 
-  if (p.existingMaterial !== 'niciunul' && p.service !== 'intretinere') add('indepartare')
+  if (p.existingMaterial !== 'niciunul' && !service.includesRemoval) add('indepartare')
 
-  if (p.service === 'gel' || p.service === 'intretinere') {
+  if (service.byLength) {
     if (p.length === 'lunga') add('lungime_lunga')
     else if (p.length === 'foarte_lunga') add('lungime_xl')
   }
